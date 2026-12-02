@@ -22,6 +22,7 @@ Het gymschema loopt in blokken van 3 weken. Je doet 3 weken dezelfde oefeningen 
 - Het gewicht van de vorige keer is alvast ingevuld. Je krijgt ook een tip: zwaarder, hetzelfde gewicht houden of meer herhalingen.
 - Je kunt een opwarmset bijhouden, en een warming-up en cooling-down afvinken.
 - Je wisselt zelf tussen training A en B en tussen blok 1, 2 en 3.
+- Kun je een oefening niet doen, bijvoorbeeld omdat het apparaat bezet is? Tik op **Vervangen** en kies wat je in plaats daarvan doet, of typ zelf een naam. De app beoordeelt als personal trainer of het een **goede**, **redelijke** of **geen goede** vervanger is: traint hij dezelfde spieren met dezelfde soort beweging? Je krijgt uitleg en betere opties. Vervangers die je eerder gebruikte staan bovenaan, en de tips en kilo's van de vorige keer komen van de vorige keer dat je díe vervanger deed. Met **Terug naar …** zet je de oorspronkelijke oefening terug.
 - Met het **datumveld** vul je een training in voor een andere dag, ook achteraf. Kies je een dag die je al hebt opgeslagen, dan opent de app die training, zodat je hem kunt aanpassen.
 - De app houdt bij hoe lang je traint: vanaf de eerste set of warming-up die je afvinkt tot je op **Training opslaan** tikt. Tijdens de training zie je bovenin hoe lang je al bezig bent.
 - Na het opslaan zie je hoe lang je hebt getraind en welke oefeningen je zwaarder of beter hebt gedaan dan de vorige keer.
@@ -65,5 +66,5 @@ Alles wordt opgeslagen op het apparaat zelf (localStorage), niet in deze map.
 Maak af en toe een backup via **Geschiedenis → Backup**. In de backup zitten je gymtrainingen, zwemtrainingen, overgeslagen dagen en gewicht.
 
 ## Updaten
-Pas je `index.html` aan? Verhoog dan ook `VERSION` in `sw.js` (bijvoorbeeld van `gym-v6` naar `gym-v7`).
+Pas je `index.html` aan? Verhoog dan ook `VERSION` in `sw.js` (bijvoorbeeld van `gym-v7` naar `gym-v8`).
 Anders kan de iPhone de oude versie blijven tonen.

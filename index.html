@@ -193,6 +193,27 @@ main{padding:0 max(5vw,16px)}
 .confetti i{position:absolute;top:-12px;width:8px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards;opacity:0}
 @keyframes fall{0%{opacity:1;top:-12px}100%{opacity:0;top:100%;margin-left:30px}}
 @media(prefers-reduced-motion:reduce){.confetti{display:none}}
+.hr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.swapbtn{border:1px solid #444;background:transparent;color:var(--ink);border-radius:4px;padding:4px 10px;min-height:34px;font:600 13px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.swapbtn:hover{border-color:var(--acc);color:var(--acc)}
+.from{font:600 12px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin-top:2px;display:block}
+.card.swapped{border-left-color:#f59e0b}
+.swp{margin-top:12px;padding:12px;border:1px dashed #444;border-radius:6px;background:#121212}
+.swopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.swopts button{display:flex;align-items:center;gap:7px;border:1px solid #3a3a3a;background:#0a0a0a;color:var(--ink);border-radius:4px;padding:8px 10px;min-height:44px;font:500 14px Inter,sans-serif;text-align:left}
+.swopts button:hover{border-color:var(--ink)}
+.swopts button i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.swopts button.ok i{background:#f59e0b}.swopts button.bad i{background:var(--redInk)}.swopts button.unknown i{background:#777}
+.swopts small{color:var(--mute);font-size:12px}
+.swapform{display:flex;gap:6px;margin-top:10px}
+.swapform input{flex:1;font-size:16px;padding:10px 12px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:#0a0a0a;color:var(--ink);font-family:inherit}
+.swapform button{border:0;border-radius:6px;background:var(--acc);color:var(--accInk);font:700 15px Oswald,sans-serif;text-transform:uppercase;padding:0 16px;min-height:44px}
+.verdict{margin-top:12px;padding:10px 12px;border-radius:4px;font-size:14px;border-left:3px solid #777;background:var(--chip)}
+.verdict b{display:block;font:600 14px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.verdict.good{background:#1d2010;border-color:var(--acc)}.verdict.good b{color:var(--acc)}
+.verdict.ok{background:#2a2110;border-color:#f59e0b}.verdict.ok b{color:#f59e0b}
+.verdict.bad{background:#2a1410;border-color:var(--redInk)}.verdict.bad b{color:var(--redInk)}
+.hist li small.from{margin:0 0 2px}
 .skipbox .head{align-items:center}
 .skipbtn{flex:none;border:1px solid #444;background:transparent;color:var(--ink);border-radius:4px;padding:8px 16px;min-height:44px;font:600 15px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.05em}
 .reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -362,9 +383,9 @@ function autoType(){
 }
 function ensureDraft(){if(!S.draft||!S.draft.week||!S.draft.wu||(S.draft.made||S.draft.date)!==today())S.draft=newDraft(autoType())}
 /* vorige keer = de laatste training vóór de datum van de training die je nu invult */
-function lastFor(id,before){
-  before=before||(S.draft&&S.draft.date)||today();
-  for(let i=S.history.length-1;i>=0;i--){if(S.history[i].date>=before)continue;const it=S.history[i].items[id];if(Array.isArray(it)&&it.some(s=>s.done&&num(s.reps)!=null)){const h=S.history[i];return {date:h.date,sets:it.filter(s=>s.done),raw:it,wu:h.wu&&h.wu[id]&&h.wu[id].done?h.wu[id]:null}}}
+function lastFor(id,before,sw){
+  before=before||(S.draft&&S.draft.date)||today();sw=sw||'';
+  for(let i=S.history.length-1;i>=0;i--){if(S.history[i].date>=before)continue;if(swapName(S.history[i],id)!==sw)continue;const it=S.history[i].items[id];if(Array.isArray(it)&&it.some(s=>s.done&&num(s.reps)!=null)){const h=S.history[i];return {date:h.date,sets:it.filter(s=>s.done),raw:it,wu:h.wu&&h.wu[id]&&h.wu[id].done?h.wu[id]:null}}}
   return null;
 }
 function advice(e,last){
@@ -394,10 +415,10 @@ function warmRow(e){
 }
 function progress(D){
   const up=[],first=[];let cmp=0;
-  planOf(D).forEach(e=>{
-    if(e.cardio)return;
+  planOf(D).forEach(e0=>{
+    if(e0.cardio)return;const e=effEx(D,e0);
     const cur=D.items[e.id].filter(s=>s.done);if(!cur.length)return;
-    const prev=lastFor(e.id);if(!prev){first.push(e.n);return}cmp++;
+    const prev=lastFor(e.id,D.date,swapName(D,e.id));if(!prev){first.push(e.n);return}cmp++;
     const sum=a=>a.reduce((t,s)=>t+(num(s.reps)||0),0);
     const mk=a=>{const k=a.map(s=>num(s.kg)).filter(x=>x!=null);return k.length?Math.max(...k):null};
     const ck=mk(cur),pk=mk(prev.sets);
@@ -464,6 +485,121 @@ function checklist(key,arr,title){
   return '<section class="card"><div class="head"><h3>'+title+'</h3></div><ul class="list">'+arr.map((x,i)=>
    '<li><button class="chk" data-list="'+key+'" data-i="'+i+'" aria-pressed="'+S.draft[key][i]+'" aria-label="'+esc(x)+' afvinken">'+CHECK+'</button><span>'+esc(x)+'</span></li>').join('')+'</ul></section>';
 }
+/* ===== oefening vervangen =====
+   Kun je een oefening niet doen (apparaat bezet, niet aanwezig)? Kies wat je in plaats daarvan doet.
+   De app beoordeelt als personal trainer of het een goede vervanger is: traint hij dezelfde spieren
+   met dezelfde soort beweging (bijv. duwen, trekken, heup-scharnier), en is hij even 'groot' (meerdere gewrichten) of juist kleiner? */
+const PAT_DESC={quad:'je bovenbenen (voorkant) en billen',hinge:'je hamstrings, billen en onderrug',hamcurl:'je hamstrings',glute:'je billen en hamstrings',
+  hpush:'je borst, triceps en voorkant schouders',vpush:'je schouders en triceps',hpull:'je rug en biceps (roeibeweging)',vpull:'je brede rugspier en biceps (trekken van boven)',
+  rear:'de achterkant van je schouders en je bovenrug',side:'de zijkant van je schouders',biceps:'je biceps',triceps:'je triceps',core:'je buikspieren en core'};
+const PAT_MUS={quad:'Bovenbenen (voorkant), billen',hinge:'Hamstrings, billen, onderrug',hamcurl:'Hamstrings',glute:'Billen, hamstrings',hpush:'Borst, triceps, voorkant schouders',
+  vpush:'Schouders, triceps',hpull:'Rug, biceps',vpull:'Brede rugspier, biceps',rear:'Achterkant schouders, bovenrug',side:'Zijkant schouders',biceps:'Biceps',triceps:'Triceps',core:'Buikspieren, core'};
+/* welke bewegingen elkaar deels overlappen: dan is het een redelijke vervanger */
+const PAT_REL={quad:['glute'],hinge:['glute','hamcurl'],hamcurl:['hinge','glute'],glute:['hinge','quad','hamcurl'],hpush:['vpush','triceps'],vpush:['hpush','side'],
+  hpull:['vpull','rear'],vpull:['hpull'],rear:['hpull'],side:['vpush'],biceps:[],triceps:['hpush'],core:[]};
+/* oefeningen uit het schema: soort beweging */
+const EXP={legpress:'quad',lunge:'quad',revlunge:'quad',stepup:'quad',legext:'quad',bss:'quad',rdl:'hinge',deadlift:'hinge',trap:'hinge',sldl:'hinge',kbswing:'hinge',
+  hipthrust:'glute',legcurl:'hamcurl',bench:'hpush',dbbench:'hpush',chestpress:'hpush',incl:'hpush',inclbar:'hpush',ohp:'vpush',arnold:'vpush',mshoulder:'vpush',
+  row:'hpull',cablerow:'hpull',dbrow:'hpull',lat:'vpull',pullup:'vpull',chinlat:'vpull',face:'rear',revfly:'rear',latraise:'side',curl:'biceps',hammer:'biceps',
+  inclcurl:'biceps',push:'triceps',ohtri:'triceps',skull:'triceps',dips:'triceps',plank:'core',sideplank:'core',deadbug:'core',pallof:'core',knee:'core',cablecrunch:'core'};
+/* kleine (isolatie) oefeningen: één gewricht, minder spieren tegelijk */
+const ISO=new Set(['legext','legcurl','face','revfly','latraise','curl','hammer','inclcurl','push','ohtri','skull','plank','sideplank','deadbug','pallof','knee','cablecrunch']);
+/* vervangers die de app voorstelt (geen squats: die staan bewust niet in je schema). c = meerdere gewrichten, bw = eigen gewicht, time = op tijd */
+const CAT=[
+ ['Leg press','quad',1],['Walking lunges','quad',1],['Reverse lunges','quad',1],['Step-ups','quad',1],['Leg extension','quad',0],
+ ['Roemeense deadlift','hinge',1],['Trap bar deadlift','hinge',1],['Deadlift','hinge',1],['Eenbenige Roemeense deadlift','hinge',1],['Good morning','hinge',1],['Kettlebell swings','hinge',1],['Back extension','hinge',1],
+ ['Hip thrust','glute',1],['Hip thrust machine','glute',1],['Glute bridge','glute',1],['Cable pull-through','glute',1],
+ ['Leg curl','hamcurl',0],['Zittende leg curl','hamcurl',0],['Nordic curl','hamcurl',0,'bw'],
+ ['Bankdrukken','hpush',1],['Dumbbell bankdrukken','hpush',1],['Chest press machine','hpush',1],['Incline dumbbell press','hpush',1],['Incline bankdrukken (stang)','hpush',1],['Smith machine bankdrukken','hpush',1],['Push-ups','hpush',1,'bw'],['Cable fly','hpush',0],['Pec deck','hpush',0],
+ ['Dumbbell shoulder press','vpush',1],['Arnold press','vpush',1],['Shoulder press machine','vpush',1],['Military press (stang)','vpush',1],['Landmine press','vpush',1],
+ ['Barbell row','hpull',1],['Seated cable row','hpull',1],['Eenarmige dumbbell row','hpull',1],['Chest-supported row','hpull',1],['T-bar row','hpull',1],['Machine row','hpull',1],
+ ['Lat pulldown','vpull',1],['Pull-ups (met hulp of band)','vpull',1,'bw'],['Assisted pull-up machine','vpull',1],['Lat pulldown onderhandse greep','vpull',1],['Straight-arm pulldown','vpull',0],
+ ['Face pulls','rear',0],['Reverse fly','rear',0],['Reverse pec deck','rear',0],['Band pull-aparts','rear',0,'bw'],
+ ['Lateral raises','side',0],['Cable lateral raise','side',0],['Machine lateral raise','side',0],
+ ['Biceps curl','biceps',0],['Hammer curl','biceps',0],['Incline dumbbell curl','biceps',0],['Cable curl','biceps',0],['EZ-bar curl','biceps',0],['Preacher curl','biceps',0],
+ ['Triceps pushdown','triceps',0],['Overhead triceps extension','triceps',0],['Skull crushers (EZ-stang)','triceps',0],['Dips (met hulp)','triceps',1,'bw'],['Close-grip bankdrukken','triceps',1],['Triceps kickback','triceps',0],
+ ['Plank','core',0,'time'],['Zijplank','core',0,'time'],['Dead bug','core',0,'bw'],['Pallof press','core',0],['Hanging knee raises','core',0,'bw'],['Cable crunch','core',0],['Ab wheel','core',0,'bw'],['Bird dog','core',0,'bw']
+].map(([n,p,c,f])=>({n,p,c:!!c,bw:f==='bw',time:f==='time'}));
+/* zelf getypte oefening herkennen aan woorden in de naam (volgorde telt: specifiek eerst) */
+const KEYS=[
+ [/face ?pull|reverse (fly|pec)|rear delt|pull-?apart/,'rear',0],
+ [/lateral|zijwaarts|side raise|upright row/,'side',0],
+ [/leg ?curl|nordic|hamstring ?curl/,'hamcurl',0],
+ [/leg ?ext|beenstrek/,'quad',0],
+ [/hip ?thrust|glute|bridge|pull-?through|abduct/,'glute',1],
+ [/dead ?lift|rdl|good ?morning|swing|hyperext|back ?ext|rugstrek/,'hinge',1],
+ [/leg ?press|beenpers|lunge|step-?up|squat|hack|split/,'quad',1],
+ [/pull-?down|pull-?up|chin|optrek/,'vpull',1],
+ [/skull|push-?down|tricep|kickback|french|\bdips?\b|close-?grip/,'triceps',0],
+ [/curl/,'biceps',0],
+ [/\brow|roei/,'hpull',1],
+ [/shoulder|overhead|military|arnold|schouder|landmine|\bohp\b/,'vpush',1],
+ [/bench|bank|chest|borst|push-?up|opdruk|fly|flye|pec ?deck|press/,'hpush',1],
+ [/plank|crunch|dead ?bug|pallof|raise|ab ?wheel|sit-?up|bird ?dog|core|buik|russian|twist/,'core',0]];
+function classify(name){
+  const t=name.trim().toLowerCase();if(!t)return null;
+  const c=CAT.find(x=>x.n.toLowerCase()===t);if(c)return Object.assign({},c);
+  const pe=ALL.find(x=>!x.cardio&&x.n.toLowerCase()===t);if(pe&&EXP[pe.id])return {n:pe.n,p:EXP[pe.id],c:!ISO.has(pe.id),bw:!!pe.bw,time:!!pe.time};
+  const k=KEYS.find(([re])=>re.test(t));if(!k)return {n:name.trim(),p:null};
+  let comp=!!k[2];
+  if(k[1]==='hpush'&&/fly|flye|pec ?deck/.test(t))comp=false;
+  if(k[1]==='triceps'&&/\bdips?\b|close-?grip/.test(t))comp=true;
+  return {n:name.trim(),p:k[1],c:comp,
+    bw:/push-?up|pull-?up|chin|\bdips?\b|optrek|opdruk|eigen gewicht|bodyweight|nordic|dead ?bug|bird ?dog|ab ?wheel|knee raise|leg raise|sit-?up/.test(t),
+    time:/plank|\bhold\b|hang\b/.test(t)};
+}
+function betterFor(e,excl){
+  const p=EXP[e.id],comp=!ISO.has(e.id);
+  return CAT.filter(x=>x.p===p&&x.c===comp&&x.n.toLowerCase()!==e.n.toLowerCase()&&x.n!==excl).slice(0,3).map(x=>x.n);
+}
+/* het oordeel van de trainer */
+function judge(e,sub){
+  const op=EXP[e.id],oc=!ISO.has(e.id),alt=betterFor(e,sub&&sub.n),altTxt=alt.length?' Goede opties: '+alt.join(', ')+'.':'';
+  const sq=sub&&/squat/i.test(sub.n)?' Let op: in je schema staan bewust geen squats.':'';
+  if(!sub||!sub.p)return {r:'unknown',t:'Weet ik niet zeker',m:'Deze oefening ken ik niet, dus ik kan niet zeggen of hij goed is. '+e.n+' traint vooral '+PAT_DESC[op]+'. Voel je dat ook bij jouw oefening? Dan is het een goede vervanger.'+altTxt};
+  if(sub.p===op){
+    if(oc&&!sub.c)return {r:'ok',t:'Redelijke vervanger',m:sub.n+' raakt deels dezelfde spieren, maar traint er minder tegelijk dan '+e.n+' (die traint '+PAT_DESC[op]+'). Prima als het even niet anders kan, maar niet te vaak.'+altTxt+sq};
+    return {r:'good',t:'Goede vervanger',m:sub.n+' traint net als '+e.n+' vooral '+PAT_DESC[op]+(!oc&&sub.c?', en zelfs meer spieren tegelijk':'')+'. Die kun je vaker doen.'+sq};
+  }
+  if((PAT_REL[op]||[]).includes(sub.p))return {r:'ok',t:'Redelijke vervanger',m:sub.n+' traint '+PAT_DESC[sub.p]+', '+e.n+' vooral '+PAT_DESC[op]+'. Er is overlap, maar het is niet hetzelfde. Prima voor af en toe.'+altTxt+sq};
+  return {r:'bad',t:'Geen goede vervanger',m:sub.n+' traint '+PAT_DESC[sub.p]+', maar '+e.n+' is voor '+PAT_DESC[op]+'. Die spieren train je vandaag dan niet.'+(alt.length?' Kies liever: '+alt.join(', ')+'.':'')+sq};
+}
+/* de oefening zoals je hem vandaag doet: met vervanger, of het origineel */
+function effEx(D,e){
+  const w=D&&D.swap&&D.swap[e.id];if(!w)return e;
+  const x=Object.assign({},e,{n:w.n,bw:!!w.bw,time:!!w.time,note:'',inc:e.inc||2.5});
+  if(e.time&&!w.time){x.min=10;x.max=15}else if(!e.time&&w.time){x.min=30;x.max=45}
+  return x;
+}
+const swapName=(h,id)=>(h&&h.swap&&h.swap[id]&&h.swap[id].n)||'';
+let swapOpen=null;
+function applySwap(id,sub){
+  const D=S.draft,e=planOf(D).find(x=>x.id===id);if(!e)return;
+  D.swap=D.swap||{};
+  if(sub){const j=judge(e,sub);D.swap[id]={n:sub.n,p:sub.p,c:!!sub.c,bw:!!sub.bw,time:!!sub.time,r:j.r}}else delete D.swap[id];
+  /* gewichten van nog niet afgevinkte sets opnieuw invullen vanuit de vorige keer dat je déze oefening deed */
+  const ef=effEx(D,e),last=lastFor(id,D.date,sub?sub.n:''),weighted=!ef.time&&!ef.bw;
+  D.items[id].forEach((s,i)=>{if(s.done)return;const p=last&&last.raw[i];s.kg=weighted&&p&&p.done&&p.kg?p.kg:'';s.reps=''});
+  if(D.wu){if(weighted){const w=D.wu[id]||{kg:'',reps:'',done:false};if(!w.done)w.kg=last&&last.wu&&last.wu.kg?last.wu.kg:'';D.wu[id]=w}else delete D.wu[id]}
+  swapOpen=null;save();render();
+  const el=document.querySelector('[data-card="'+id+'"]');if(el)el.scrollIntoView({block:'start'});
+}
+function swapUsed(id){const u=[];for(let i=S.history.length-1;i>=0;i--){const n=swapName(S.history[i],id);if(n&&!u.includes(n))u.push(n)}return u.slice(0,4)}
+function swapPanel(e){
+  const p=EXP[e.id];if(!p)return '';
+  const used=swapUsed(e.id),cur=swapName(S.draft,e.id);
+  const opts=used.map(n=>classify(n)).concat(CAT.filter(x=>x.p===p)).filter((x,i,a)=>x.n.toLowerCase()!==e.n.toLowerCase()&&x.n!==cur&&a.findIndex(y=>y.n===x.n)===i).slice(0,8);
+  const R={good:'goed',ok:'redelijk',bad:'niet goed',unknown:'?'};
+  return '<div class="swp"><div class="meta">Wat doe je in plaats van <b>'+esc(e.n)+'</b>?'+(used.length?' Bovenaan staat wat je eerder deed.':'')+'</div><div class="swopts">'+
+    opts.map(x=>{const j=judge(e,x);return '<button class="'+j.r+'" data-swappick="'+e.id+'" data-name="'+esc(x.n)+'"><i></i>'+esc(x.n)+'<small>'+R[j.r]+'</small></button>'}).join('')+'</div>'+
+    '<form class="swapform" data-id="'+e.id+'"><input name="sw" placeholder="Iets anders? Typ de naam" aria-label="Naam van de oefening die je in plaats daarvan doet" autocomplete="off"><button type="submit">Kies</button></form>'+
+    '<button class="del" data-swapclose="1">Annuleren</button></div>';
+}
+function swapVerdict(e){
+  const w=S.draft.swap&&S.draft.swap[e.id];if(!w)return '';
+  const j=judge(e,w);
+  return '<div class="verdict '+j.r+'"><b>'+esc(j.t)+'</b>'+esc(j.m)+'</div><button class="del" data-swapundo="'+e.id+'">Terug naar '+esc(e.n)+'</button>';
+}
 function renderToday(){
   const D=S.draft;
   const isToday=D.date===today();
@@ -474,14 +610,15 @@ function renderToday(){
     const it=D.items[e.id];
     if(e.cardio)return '<section class="card'+(it.done?' done':'')+'"><div class="head"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.cardio)+'</div></div></div>'+'<div class="mus">'+musclesOf(e).split(', ').map(m=>'<span>'+esc(m)+'</span>').join('')+'</div>'+
       '<div class="simple"><span>Gedaan?</span><button class="chk" data-ex="'+e.id+'" data-s="-1" aria-pressed="'+it.done+'" aria-label="Conditie afvinken">'+CHECK+'</button></div></section>';
-    const last=lastFor(e.id),lastKg=last?last.sets.map(s=>num(s.kg)).filter(x=>x!=null):[];
+    const e0=e;e=effEx(D,e0);const sw=swapName(D,e.id);
+    const last=lastFor(e.id,D.date,sw),lastKg=last?last.sets.map(s=>num(s.kg)).filter(x=>x!=null):[];
     const lastReps=last?last.sets.map(s=>num(s.reps)).filter(x=>x!=null):[];
     const up=lastKg.length&&lastReps.length>=e.sets&&lastReps.every(r=>r>=e.max);
     const ph=lastKg.length?fmt(Math.max(...lastKg)+(up?e.inc:0)):'0';
     const target=e.sets+'×'+(e.min===e.max?e.min:e.min+'–'+e.max)+(e.time?' sec':'');
     const rest=e.rest?(e.rest>=120?'2 min':e.rest+' sec')+' rust':'geen rust';
     const allDone=it.every(s=>s.done);
-    return '<section class="card'+(allDone?' done':'')+'"><div class="head"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(rest)+(e.note?' · '+esc(e.note):'')+'</div></div><span class="badge">'+esc(target)+'</span></div>'+'<div class="mus">'+musclesOf(e).split(', ').map(m=>'<span>'+esc(m)+'</span>').join('')+'</div>'+
+    return '<section class="card'+(allDone?' done':'')+(sw?' swapped':'')+'" data-card="'+e.id+'"><div class="head"><div><h3>'+esc(e.n)+'</h3>'+(sw?'<div class="from">In plaats van '+esc(e0.n)+'</div>':'')+'<div class="meta">'+esc(rest)+(e.note?' · '+esc(e.note):'')+'</div></div><div class="hr"><span class="badge">'+esc(target)+'</span>'+(EXP[e.id]&&swapOpen!==e.id?'<button class="swapbtn" data-swapopen="'+e.id+'">'+(sw?'Andere':'Vervangen')+'</button>':'')+'</div></div>'+(swapOpen===e.id?swapPanel(e0):'')+swapVerdict(e0)+'<div class="mus">'+(sw&&S.draft.swap[e.id].p?PAT_MUS[S.draft.swap[e.id].p]:musclesOf(e)).split(', ').map(m=>'<span>'+esc(m)+'</span>').join('')+'</div>'+
       advice(e,last)+'<div class="sets">'+warmRow(e)+it.map((s,i)=>
       '<div class="row"><span class="n">'+(i+1)+'</span>'+
       (e.time||e.bw?'<span class="meta">'+(e.bw?'eigen gewicht':'')+'</span>':'<label><input inputmode="decimal" data-ex="'+e.id+'" data-s="'+i+'" data-f="kg" value="'+esc(s.kg)+'" placeholder="'+ph+'" aria-label="Set '+(i+1)+' kilo"><span>kg</span></label>')+
@@ -499,7 +636,7 @@ const TIPS=['Drink de komende uren extra water.','Eiwitten binnen een paar uur h
 const HEAVY=[{n:'olifant',m:'olifanten',kg:6000},{n:'auto',m:"auto's",kg:1200},{n:'piano',m:"piano's",kg:250},{n:'wasmachine',m:'wasmachines',kg:70}];
 const pickBy=(arr,seed)=>arr[[...seed].reduce((t,c)=>t+c.charCodeAt(0),0)%arr.length];
 function volume(D){
-  let v=0;planOf(D).forEach(e=>{if(e.cardio||e.time||e.bw)return;const x=/per dumbbell/.test(e.note||'')?2:1;
+  let v=0;planOf(D).forEach(e0=>{const e=effEx(D,e0);if(e.cardio||e.time||e.bw)return;const x=/per dumbbell/.test(e.note||'')?2:1;
     (D.items[e.id]||[]).forEach(s=>{if(s.done){const k=num(s.kg),r=num(s.reps);if(k&&r)v+=k*r*x}})});
   return Math.round(v);
 }
@@ -554,7 +691,7 @@ function renderHist(){
   const all=ALL.filter(e=>!e.cardio&&!e.time&&!e.bw);
   const sel=view.split(':')[1]||all[0].id;
   const pts=[];
-  S.history.forEach(hh=>{const it=hh.items[sel];if(Array.isArray(it)){const k=it.filter(s=>s.done).map(s=>num(s.kg)).filter(x=>x!=null);if(k.length)pts.push({d:hh.date,kg:Math.max(...k)})}});
+  S.history.forEach(hh=>{const it=hh.items[sel];if(Array.isArray(it)&&!swapName(hh,sel)){const k=it.filter(s=>s.done).map(s=>num(s.kg)).filter(x=>x!=null);if(k.length)pts.push({d:hh.date,kg:Math.max(...k)})}});
   const mx=Math.max(1,...pts.map(p=>p.kg));
   let h='<section class="card"><h3>Voortgang</h3><select class="pick" id="pick" aria-label="Kies oefening">'+all.map(e=>'<option value="'+e.id+'"'+(e.id===sel?' selected':'')+'>'+esc(e.n)+'</option>').join('')+'</select>'+
    (pts.length?'<div class="bars">'+pts.slice(-10).map(p=>'<div><span>'+esc(new Date(p.d+'T12:00:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'}))+'</span><i style="width:'+(p.kg/mx*100)+'%"></i><span class="v">'+fmt(p.kg)+' kg</span></div>').join('')+'</div>':'<p class="empty">Nog geen gewicht gelogd voor deze oefening.</p>')+'</section>';
@@ -566,10 +703,10 @@ function renderHist(){
     const plan=hh.week?planOf(hh):[];
     const lines=plan.concat(ALL.filter(e=>!plan.some(p=>p.id===e.id)&&hh.items[e.id])).filter(e=>!e.cardio).map(e=>{const it=(hh.items[e.id]||[]).filter(s=>s.done);if(!it.length)return '';
       /* per set: kilo × herhalingen (of seconden / eigen gewicht), opwarmset apart met W */
-      const unit=e.time?' sec':'';
+      const sn=swapName(hh,e.id),unit=(sn?hh.swap[e.id].time:e.time)?' sec':'';
       const one=(s,lab,cls)=>{const kg=num(s.kg);return '<span class="'+cls+'"><i>'+lab+'</i>'+(kg!=null?esc(fmt(kg))+' kg × ':'')+esc(s.reps||'–')+unit+'</span>'};
       const w=hh.wu&&hh.wu[e.id]&&hh.wu[e.id].done?one(hh.wu[e.id],'W','wu'):'';
-      return '<li><b>'+esc(e.n)+'</b><div class="sl">'+w+(hh.items[e.id]||[]).map((s,i)=>s.done?one(s,i+1,''):'').join('')+'</div></li>'}).join('');
+      return '<li><b>'+esc(sn||e.n)+'</b>'+(sn?'<small class="from">in plaats van '+esc(e.n)+'</small>':'')+'<div class="sl">'+w+(hh.items[e.id]||[]).map((s,i)=>s.done?one(s,i+1,''):'').join('')+'</div></li>'}).join('');
     return '<section class="card hist"><div class="day"><h3>'+(hh.week?'Blok '+esc(hh.week)+' · ':'')+'Training '+esc(hh.type)+'</h3><span class="badge">'+esc(nlDate(hh.date))+'</span></div>'+(hh.dur?'<div class="meta">Duur: '+esc(fmtMin(hh.dur))+'</div>':'')+'<ul>'+(lines||'<li>Geen sets afgevinkt</li>')+'</ul><button class="del" data-del="'+idx+'">Verwijder</button></section>';
   }).join('');
   $('main').innerHTML=h+backupCard();
@@ -774,11 +911,15 @@ $('main').addEventListener('click',ev=>{
     else{b.dataset.sure='1';b.textContent='Zeker? Tik nog een keer'}
     return;
   }
+  if(b.dataset.swapopen){swapOpen=b.dataset.swapopen;render();const el=document.querySelector('[data-card="'+swapOpen+'"]');if(el)el.scrollIntoView({block:'start'});return}
+  if(b.dataset.swapclose){swapOpen=null;render();return}
+  if(b.dataset.swappick){applySwap(b.dataset.swappick,classify(b.dataset.name));return}
+  if(b.dataset.swapundo){applySwap(b.dataset.swapundo,null);return}
   if(b.id==='editDone'){editing=true;render();scrollTo(0,0);return}
   if(b.dataset.list){markStart();const a=S.draft[b.dataset.list];a[+b.dataset.i]=!a[+b.dataset.i];save();render();return}
   if(b.dataset.ex){
     markStart();
-    const e=planOf(S.draft).find(x=>x.id===b.dataset.ex),it=S.draft.items[e.id],i=+b.dataset.s;
+    const e=effEx(S.draft,planOf(S.draft).find(x=>x.id===b.dataset.ex)),it=S.draft.items[e.id],i=+b.dataset.s;
     if(b.dataset.s==='w'){const w=S.draft.wu[e.id];w.done=!w.done;if(w.done){if(!w.reps)w.reps='10';startTimer(60)}save();render();return}
     if(i<0){it.done=!it.done}else{
       const s=it[i];s.done=!s.done;
@@ -848,6 +989,11 @@ $('tabW').onclick=()=>{view='weight';editing=false;render()};
 $('tabS').onclick=()=>{view='swim';editing=false;render()};
 $('main').addEventListener('input',ev=>{if(ev.target.closest&&ev.target.closest('#sForm'))swimLive()});
 $('main').addEventListener('change',ev=>{if(ev.target.id==='sLen')swimLive()});
+$('main').addEventListener('submit',ev=>{
+  if(!ev.target.classList.contains('swapform'))return;ev.preventDefault();
+  const v=ev.target.elements.sw.value.trim();if(!v){ev.target.elements.sw.focus();return}
+  applySwap(ev.target.dataset.id,classify(v));
+});
 $('main').addEventListener('submit',ev=>{
   if(ev.target.id!=='sForm')return;ev.preventDefault();
   const f=readSwimForm(),date=$('sDate').value||today(),msg=$('sMsg');
