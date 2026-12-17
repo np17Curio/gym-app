@@ -12,6 +12,8 @@ Er zijn twee gymtrainingen, **Training A** en **Training B**, en die wisselen el
 
 Bij het openen staat de app op het onderdeel van vandaag: op maandag en woensdag op **Zwemmen**, op de andere dagen op **Gym**.
 
+**Nooit twee dagen achter elkaar full body.** De app kijkt wat je de dag ervoor hebt gedaan. Heb je gisteren gegymd, dan staat vandaag zwemmen op het programma, ook op een gymdag. De app opent dan op **Zwemmen** en legt uit waarom. Op **Gym** zie je een waarschuwing met de knoppen **Naar zwemmen** en **Andere sport**. Gymmen kan nog steeds als je wilt.
+
 Het gymschema loopt in blokken van 3 weken. Je doet 3 weken dezelfde oefeningen en die worden elke week iets zwaarder. Daarna volgt een nieuw blok met andere oefeningen. Na blok 3 begint blok 1 opnieuw. Het schema begint op maandag 23 november 2026 met blok 1, week 1.
 
 ## Wat de app kan
@@ -37,9 +39,14 @@ Het gymschema loopt in blokken van 3 weken. Je doet 3 weken dezelfde oefeningen 
 - Op **Gym** en **Zwemmen** kun je de dag van vandaag overslaan. Je kiest dan een reden: **Ziek**, **Geen tijd** of **Geen zin**.
 - Met **Toch trainen** of **Toch zwemmen** draai je het overslaan terug.
 
+### Andere sport
+- Heb je iets anders gedaan dan gymmen of zwemmen, zoals padel of voetbal? Tik op **Andere sport** bij Gym of Zwemmen en vul de sport, het aantal minuten, de datum en eventueel een notitie in.
+- Het telt mee voor je streak en staat in Geschiedenis.
+- Op die dag zie je bij Gym en Zwemmen wat je hebt gedaan. Met **Toch ook gymmen** of **Toch ook zwemmen** kun je daarnaast nog een training invullen.
+
 ### Streak
 - De streak telt je trainingsdagen op rij. Je ziet hem rechtsboven in de kop.
-- Elke dag waarop je gymt of zwemt telt +1.
+- Elke dag waarop je gymt, zwemt of een andere sport doet telt +1.
 - Mis je een vaste dag (ma, di, wo of do), dan begint je streak weer bij 0. Overslaan met **Geen zin** telt ook als gemist.
 - Sla je over met **Ziek** of **Geen tijd**, dan blijft je streak staan.
 - Rustdagen breken je streak niet. Train je toch op een rustdag, dan telt die dag mee.
@@ -49,7 +56,7 @@ Het gymschema loopt in blokken van 3 weken. Je doet 3 weken dezelfde oefeningen 
 - **Streak:** je streak van nu, je record en een kalender van de laatste 4 weken.
 - **Voortgang:** een grafiek van je zwaarste gewicht per oefening.
 - **Overgeslagen:** hoe vaak je hebt overgeslagen, per reden.
-- **Alle dagen op datum:** je gymtrainingen met hun duur en de kilo's en herhalingen per set, je zwemtrainingen en de dagen die je hebt overgeslagen.
+- **Alle dagen op datum:** je gymtrainingen met hun duur en de kilo's en herhalingen per set, je zwemtrainingen, je andere sporten en de dagen die je hebt overgeslagen.
 - **Backup:** maak een backup of zet er een terug.
 
 ### Mijn gewicht
@@ -63,8 +70,8 @@ Het gymschema loopt in blokken van 3 weken. Je doet 3 weken dezelfde oefeningen 
 
 ## Gegevens
 Alles wordt opgeslagen op het apparaat zelf (localStorage), niet in deze map.
-Maak af en toe een backup via **Geschiedenis → Backup**. In de backup zitten je gymtrainingen, zwemtrainingen, overgeslagen dagen en gewicht.
+Maak af en toe een backup via **Geschiedenis → Backup**. In de backup zitten je gymtrainingen, zwemtrainingen, andere sporten, overgeslagen dagen en gewicht.
 
 ## Updaten
-Pas je `index.html` aan? Verhoog dan ook `VERSION` in `sw.js` (bijvoorbeeld van `gym-v7` naar `gym-v8`).
+Pas je `index.html` aan? Verhoog dan ook `VERSION` in `sw.js` (bijvoorbeeld van `gym-v8` naar `gym-v9`).
 Anders kan de iPhone de oude versie blijven tonen.

@@ -214,6 +214,16 @@ main{padding:0 max(5vw,16px)}
 .verdict.ok{background:#2a2110;border-color:#f59e0b}.verdict.ok b{color:#f59e0b}
 .verdict.bad{background:#2a1410;border-color:var(--redInk)}.verdict.bad b{color:var(--redInk)}
 .hist li small.from{margin:0 0 2px}
+.sbtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.card.advice{border-left-color:#f59e0b}.card.advice h3{color:#f59e0b}.card.advice .meta b{color:var(--ink)}
+.card.advice.ok{border-left-color:var(--swim)}.card.advice.ok h3{color:var(--swim)}
+.card.advice .sbtns{justify-content:flex-start;margin-top:12px}
+.card.other{border-left-color:var(--acc)}.card.other h3{font-size:28px;color:var(--acc);margin-top:4px}.card.other .sbtns{justify-content:flex-start;margin-top:12px}
+.hist.otherh{border-left-color:var(--acc)}
+.ochips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ochips button{border:1px solid #3a3a3a;background:#0a0a0a;color:var(--ink);border-radius:4px;padding:6px 12px;min-height:40px;font:600 14px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.ochips button:hover{border-color:var(--acc);color:var(--acc)}
+.oform .finish{background:var(--acc);color:var(--accInk);box-shadow:0 4px 0 #8fae12}
 .skipbox .head{align-items:center}
 .skipbtn{flex:none;border:1px solid #444;background:transparent;color:var(--ink);border-radius:4px;padding:8px 16px;min-height:44px;font:600 15px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.05em}
 .reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -347,7 +357,7 @@ const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?
 const pl=(n,one,many)=>n+' '+(n===1?one:many);
 const fmt=x=>String(Math.round(x*10)/10).replace('.',',');
 
-let S={history:[],draft:null,weights:[],swims:[],skips:[]};
+let S={history:[],draft:null,weights:[],swims:[],skips:[],others:[]};
 /* overgeslagen dagen: {date, kind:'gym'|'swim', type, week, reason:'ziek'|'tijd'|'zin'} */
 const REASONS={ziek:'Ziek',tijd:'Geen tijd',zin:'Geen zin'};
 const REASON_MSG={ziek:'Beterschap! Rust goed uit, je pakt het weer op als je fit bent.',tijd:'Geen probleem. De volgende keer pak je het gewoon weer op.',zin:'Mag ook een keer. De volgende keer weer vol gas.'};
@@ -356,11 +366,53 @@ const skipOf=(kind,date)=>S.skips.find(x=>x.kind===kind&&x.date===(date||today()
 function skipCard(kind){
   const s=skipOf(kind),what=kind==='swim'?'zwemmen':'trainen';
   if(s)return '<section class="card skipped"><h3>Vandaag overgeslagen</h3><span class="rtag '+esc(s.reason)+'">'+esc(REASONS[s.reason])+'</span><p class="meta">'+esc(REASON_MSG[s.reason])+' Dit staat in je geschiedenis.</p><button class="finish alt" data-unskip="'+kind+'">Toch '+what+'</button></section>';
-  return '<section class="card skipbox"><div class="head"><div><h3>Lukt het vandaag niet?</h3><div class="meta">Sla deze dag over, dan zie je dat terug in je geschiedenis.</div></div>'+
-    (skipOpen===kind?'':'<button class="skipbtn" data-skipopen="'+kind+'">Overslaan</button>')+'</div>'+
+  return '<section class="card skipbox"><div class="head"><div><h3>Iets anders vandaag?</h3><div class="meta">Sla deze dag over, of vul een andere sport in. Je ziet het terug in je geschiedenis.</div></div>'+
+    (skipOpen===kind?'':'<div class="sbtns"><button class="skipbtn" data-skipopen="'+kind+'">Overslaan</button>'+(otherOpen?'':'<button class="skipbtn" data-otheropen="1">Andere sport</button>')+'</div>')+'</div>'+
     (skipOpen===kind?'<div class="meta" style="margin-top:12px">Waarom sla je over?</div><div class="reasons">'+Object.keys(REASONS).map(r=>'<button data-skip="'+r+'" data-kind="'+kind+'">'+REASONS[r]+'</button>').join('')+'</div><button class="del" data-skipcancel="1">Toch niet</button>':'')+'</section>';
 }
-/* bij het openen staat de app op wat er vandaag op je schema staat: maandag en woensdag Zwemmen, anders Gym */
+/* ===== dagplanning: na een gymdag nooit meteen weer full body =====
+   Je gymtrainingen zijn full body. Spieren hebben ± 48 uur nodig om te herstellen,
+   dus heb je gisteren gegymd, dan zet de app vandaag zwemmen op het programma (ook als het een gymdag is). */
+const prevDay=ds=>{const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-1);return ymd(d)};
+const gymOn=ds=>S.history.some(h=>h.date===ds);
+function dayPlan(ds){
+  const w=new Date(ds+'T12:00:00').getDay();
+  const base=w===1||w===3?'swim':w===2||w===4?'gym':'rest';
+  if(base==='gym'&&gymOn(prevDay(ds))&&!gymOn(ds))return 'swim';
+  return base;
+}
+const gymYesterday=()=>gymOn(prevDay(today()))&&!gymOn(today());
+function adviceCard(kind){
+  if(kind==='gym'&&gymYesterday())return '<section class="card advice"><h3>Gisteren al gegymd</h3><p class="meta">Je trainingen zijn full body, en je spieren hebben ongeveer 48 uur nodig om te herstellen. Twee dagen achter elkaar full body is dus niet slim, ook niet met andere oefeningen. <b>Advies: ga vandaag zwemmen of doe een andere sport, en gym morgen weer.</b></p>'+
+    '<div class="sbtns"><button class="skipbtn" data-goswim="1">Naar zwemmen</button>'+(otherOpen?'':'<button class="skipbtn" data-otheropen="1">Andere sport</button>')+'</div></section>';
+  if(kind==='swim'&&gymYesterday()&&dayPlan(today())==='swim'&&[2,4].includes(new Date().getDay()))return '<section class="card advice ok"><h3>Vandaag zwemmen</h3><p class="meta">Eigenlijk is het vandaag een gymdag, maar je hebt gisteren al gegymd. Zwemmen is nu ideaal: je spieren herstellen en je conditie krijgt een boost. Morgen kun je weer gymmen.</p></section>';
+  return '';
+}
+/* ===== andere sport: {date, sport, min, note}, telt mee voor je streak ===== */
+const SPORTS=['Padel','Voetbal','Tennis','Hardlopen','Fietsen','Wandelen','Boksen','Basketbal','Volleybal','Hockey','Klimmen','Thuis trainen','Yoga'];
+let otherOpen=false,otherShow=false;
+const otherOf=d=>S.others.find(x=>x.date===(d||today()));
+function otherForm(){
+  const t=today();
+  return '<section class="card oformcard" id="oCard"><h3>Andere sport</h3><div class="meta">Iets anders gedaan dan gymmen of zwemmen? Vul het hier in. Het telt mee voor je streak.</div>'+
+    '<div class="ochips">'+SPORTS.slice(0,7).map(x=>'<button type="button" data-osport="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'+
+    '<form id="oForm" class="swin oform"><label class="full"><small>Sport</small><input id="oSport" list="sportList" placeholder="bijv. padel" autocomplete="off"></label>'+
+    '<datalist id="sportList">'+SPORTS.map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>'+
+    '<label><small>Minuten</small><input id="oMin" inputmode="numeric" placeholder="60"></label>'+
+    '<label><small>Datum</small><input id="oDate" type="date" value="'+t+'" max="'+t+'"></label>'+
+    '<label class="full"><small>Notitie (mag leeg)</small><input id="oNote" placeholder="bijv. potje met vrienden"></label>'+
+    '<button class="finish" type="submit">Opslaan</button></form><button class="del" data-otherclose="1">Annuleren</button><p class="note" id="oMsg" aria-live="polite"></p></section>';
+}
+function otherCard(kind){
+  const o=otherOf();if(!o)return '';
+  return '<section class="card other"><div class="dtag">Vandaag gedaan</div><h3>'+esc(o.sport)+'</h3><div class="meta">'+esc(o.min)+' min'+(o.note?' · '+esc(o.note):'')+'. Telt mee voor je streak, goed bezig!</div>'+
+    '<div class="sbtns">'+(otherShow?'':'<button class="skipbtn" data-othershow="1">Toch ook '+(kind==='swim'?'zwemmen':'gymmen')+'</button>')+'<button class="del" data-odeltoday="1">Verwijder</button></div></section>';
+}
+const topCards=kind=>adviceCard(kind)+(otherOpen?otherForm():'');
+function otherHist(o,i){
+  return '<section class="card hist otherh"><div class="day"><h3>'+esc(o.sport)+'</h3><span class="badge">'+esc(nlDate(o.date))+'</span></div><div class="meta">Andere sport · '+esc(o.min)+' min'+(o.note?' · '+esc(o.note):'')+'</div><button class="del" data-odel="'+i+'">Verwijder</button></section>';
+}
+/* bij het openen staat de app op wat er vandaag op je schema staat (zie dayPlan): zwemmen, of anders Gym */
 let view=[1,3].includes(new Date().getDay())?'swim':'today',dbDoc=null,saveT=null,saving=false,again=false;
 
 function newDraft(type,week,date){
@@ -605,7 +657,9 @@ function renderToday(){
   const isToday=D.date===today();
   if(isSaved(D)&&!editing){$('main').innerHTML=renderDone(D);renderHead();return}
   if(isToday&&skipOf('gym')){$('main').innerHTML=skipCard('gym');renderHead();return}
-  let h='<section class="card"><label class="dline"><span><h3>Datum</h3><small class="meta">'+(isToday?'Vandaag. Heb je op een andere dag getraind? Kies die datum.':'Je vult een training in voor een andere dag.')+'</small></span><input id="gDate" type="date" value="'+esc(D.date)+'" max="'+today()+'"></label>'+(isToday?'':'<button class="del" id="gToday">Terug naar vandaag</button>')+'</section>'+(isToday?skipCard('gym'):'')+checklist('warm',WARM,'Warming-up · 5 min');
+  const ot=isToday&&otherOf();
+  if(ot&&!otherShow){$('main').innerHTML=otherCard('gym');renderHead();return}
+  let h='<section class="card"><label class="dline"><span><h3>Datum</h3><small class="meta">'+(isToday?'Vandaag. Heb je op een andere dag getraind? Kies die datum.':'Je vult een training in voor een andere dag.')+'</small></span><input id="gDate" type="date" value="'+esc(D.date)+'" max="'+today()+'"></label>'+(isToday?'':'<button class="del" id="gToday">Terug naar vandaag</button>')+'</section>'+(isToday?(ot?otherCard('gym'):topCards('gym')+skipCard('gym')):'')+checklist('warm',WARM,'Warming-up · 5 min');
   h+=planOf(D).map(e=>{
     const it=D.items[e.id];
     if(e.cardio)return '<section class="card'+(it.done?' done':'')+'"><div class="head"><div><h3>'+esc(e.n)+'</h3><div class="meta">'+esc(e.cardio)+'</div></div></div>'+'<div class="mus">'+musclesOf(e).split(', ').map(m=>'<span>'+esc(m)+'</span>').join('')+'</div>'+
@@ -643,8 +697,9 @@ function volume(D){
 function nextUp(){
   const d=new Date(today()+'T12:00:00');
   for(let i=1;i<=7;i++){d.setDate(d.getDate()+1);const w=d.getDay(),ds=ymd(d);
-    if(w===1||w===3)return {what:'Zwemmen',when:nlDate(ds),i};
-    if(w===2||w===4)return {what:'Gym · training '+nextType(),when:nlDate(ds),i}}
+    const pl=dayPlan(ds),moved=pl==='swim'&&(w===2||w===4);
+    if(pl==='swim')return {what:'Zwemmen'+(moved?' (na een gymdag geen full body)':''),when:nlDate(ds),i};
+    if(pl==='gym')return {what:'Gym · training '+nextType(),when:nlDate(ds),i}}
 }
 function renderDone(D){
   const {t,d}=counts(),vol=volume(D),r=progress(D),st=streakInfo(),seed=D.date+D.type;
@@ -671,7 +726,7 @@ function backupCard(){
    '<label class="bkl"><small>Backup terugzetten: plak hier de tekst</small><textarea id="bkText" rows="4" spellcheck="false" placeholder="{&quot;app&quot;:&quot;gymapp&quot;, …}"></textarea></label>'+
    '<button class="finish alt" id="bkRestore">Backup terugzetten</button><p class="note" id="bkMsg" aria-live="polite"></p></section>';
 }
-function backupJSON(){return JSON.stringify({app:'gymapp',v:1,exported:new Date().toISOString(),history:S.history,weights:S.weights,swims:S.swims,skips:S.skips})}
+function backupJSON(){return JSON.stringify({app:'gymapp',v:1,exported:new Date().toISOString(),history:S.history,weights:S.weights,swims:S.swims,skips:S.skips,others:S.others})}
 function skipHist(s,i){
   const what=s.kind==='swim'?'Zwemmen':(s.week?'Blok '+s.week+' · ':'')+'Training '+(s.type||'');
   return '<section class="card hist skip"><div class="day"><h3>'+esc(what)+' overgeslagen</h3><span class="badge">'+esc(nlDate(s.date))+'</span></div><span class="rtag '+esc(s.reason)+'">'+esc(REASONS[s.reason]||s.reason)+'</span><br><button class="del" data-skdel="'+i+'">Verwijder</button></section>';
@@ -680,14 +735,14 @@ function swimHist(x){
   return '<section class="card hist swim"><div class="day"><h3>Zwemmen</h3><span class="badge">'+esc(nlDate(x.date))+'</span></div><ul><li>'+esc(fmtM(x.meters))+' · '+esc(x.laps)+' banen × '+esc(String(x.len).replace('.',','))+' m</li><li>'+esc(fmtDur(x.sec))+' · tempo '+esc(fmtPace(pace(x)))+'</li>'+(x.note?'<li>'+esc(x.note)+'</li>':'')+'</ul><button class="del" data-sdel="'+esc(x.date)+'">Verwijder</button></section>';
 }
 function renderHist(){
-  if(!S.history.length&&!S.skips.length&&!S.swims.length){$('main').innerHTML='<div class="card empty">Nog geen trainingen opgeslagen. Rond je eerste training af met <b>Training opslaan</b>.</div>'+backupCard();return}
+  if(!S.history.length&&!S.skips.length&&!S.swims.length&&!S.others.length){$('main').innerHTML='<div class="card empty">Nog geen trainingen opgeslagen. Rond je eerste training af met <b>Training opslaan</b>.</div>'+backupCard();return}
   let sk='';
   if(S.skips.length){
     const c={};S.skips.forEach(s=>c[s.reason]=(c[s.reason]||0)+1);
     sk='<section class="card"><h3>Overgeslagen</h3><div class="meta">'+pl(S.skips.length,'dag','dagen')+' overgeslagen in totaal.</div><div class="skipsum">'+Object.keys(REASONS).filter(r=>c[r]).map(r=>'<span class="rtag '+r+'">'+REASONS[r]+': '+c[r]+'×</span>').join('')+'</div></section>';
   }
-  const entries=S.history.map((hh,i)=>({date:hh.date,h:i})).concat(S.skips.map((s,i)=>({date:s.date,s:i})),S.swims.map((x,i)=>({date:x.date,w:i}))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  if(!S.history.length){$('main').innerHTML=streakCard()+sk+entries.map(x=>x.w!=null?swimHist(S.swims[x.w]):skipHist(S.skips[x.s],x.s)).join('')+backupCard();return}
+  const entries=S.history.map((hh,i)=>({date:hh.date,h:i})).concat(S.skips.map((s,i)=>({date:s.date,s:i})),S.swims.map((x,i)=>({date:x.date,w:i})),S.others.map((o,i)=>({date:o.date,o:i}))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  if(!S.history.length){$('main').innerHTML=streakCard()+sk+entries.map(x=>x.o!=null?otherHist(S.others[x.o],x.o):x.w!=null?swimHist(S.swims[x.w]):skipHist(S.skips[x.s],x.s)).join('')+backupCard();return}
   const all=ALL.filter(e=>!e.cardio&&!e.time&&!e.bw);
   const sel=view.split(':')[1]||all[0].id;
   const pts=[];
@@ -699,6 +754,7 @@ function renderHist(){
   h+=entries.map(x=>{
     if(x.s!=null)return skipHist(S.skips[x.s],x.s);
     if(x.w!=null)return swimHist(S.swims[x.w]);
+    if(x.o!=null)return otherHist(S.others[x.o],x.o);
     const idx=x.h,hh=S.history[idx];
     const plan=hh.week?planOf(hh):[];
     const lines=plan.concat(ALL.filter(e=>!plan.some(p=>p.id===e.id)&&hh.items[e.id])).filter(e=>!e.cardio).map(e=>{const it=(hh.items[e.id]||[]).filter(s=>s.done);if(!it.length)return '';
@@ -725,7 +781,7 @@ function dayStatus(ds,act){
   return ds===today()?'open':'miss';
 }
 function streakInfo(){
-  const act=new Set(S.history.map(h=>h.date).concat(S.swims.map(x=>x.date)));
+  const act=new Set(S.history.map(h=>h.date).concat(S.swims.map(x=>x.date),S.others.map(x=>x.date)));
   const first=[...act].concat(S.skips.map(x=>x.date)).sort()[0];
   if(!first)return {cur:0,best:0,act};
   let cur=0,best=0;const d=new Date(first+'T12:00:00'),end=today();
@@ -783,7 +839,9 @@ function renderSwim(){
   const last=S.swims[S.swims.length-1],todayS=S.swims.find(x=>x.date===t);
   const len=todayS?todayS.len:last?last.len:25;
   if(skipOf('swim')){$('main').innerHTML=skipCard('swim');return}
-  let h=(todayS?'':skipCard('swim'))+'<section class="card"><h3>'+([1,3].includes(dow)?'Zwemdag! Hoe ging het?':'Zwemtraining invullen')+'</h3><div class="meta">Maandag en woensdag zijn je zwemdagen.</div>'+
+  const ot=otherOf();
+  if(ot&&!otherShow&&!todayS){$('main').innerHTML=otherCard('swim');return}
+  let h=(ot?otherCard('swim'):todayS?'':topCards('swim')+skipCard('swim'))+'<section class="card"><h3>'+([1,3].includes(dow)?'Zwemdag! Hoe ging het?':'Zwemtraining invullen')+'</h3><div class="meta">Maandag en woensdag zijn je zwemdagen.</div>'+
    '<form id="sForm" class="swin">'+
    '<label><small>Aantal banen</small><input id="sLaps" inputmode="numeric" value="'+(todayS?esc(todayS.laps):'')+'" placeholder="'+(last?esc(last.laps):'40')+'"></label>'+
    '<label><small>Lengte bad</small><select id="sLen">'+[25,50,20,33.3].map(v=>'<option value="'+v+'"'+(v==len?' selected':'')+'>'+String(v).replace('.',',')+' meter</option>').join('')+'</select></label>'+
@@ -862,7 +920,7 @@ async function flush(){
     saving=false;if(again){again=false;flush()}
   }else{try{localStorage.setItem('gymapp',JSON.stringify(S));setStatus(justFinished?'Training opgeslagen. Goed bezig!':'Opgeslagen op dit apparaat')}catch(e){setStatus('Let op: opslaan lukt hier niet')}}
 }
-function load(o){if(o&&Array.isArray(o.history)){S={history:o.history,draft:o.draft||null,weights:Array.isArray(o.weights)?o.weights:[],swims:Array.isArray(o.swims)?o.swims:[],skips:Array.isArray(o.skips)?o.skips:[]}}ensureDraft()}
+function load(o){if(o&&Array.isArray(o.history)){S={history:o.history,draft:o.draft||null,weights:Array.isArray(o.weights)?o.weights:[],swims:Array.isArray(o.swims)?o.swims:[],skips:Array.isArray(o.skips)?o.skips:[],others:Array.isArray(o.others)?o.others:[]}}ensureDraft()}
 
 /* rusttimer */
 let tEnd=0,tInt=null,actx=null;
@@ -897,6 +955,17 @@ function setGymDate(v){
 $('main').addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
   if(b.id==='gToday'){setGymDate(today());return}
+  if(b.dataset.goswim){view='swim';render();scrollTo(0,0);return}
+  if(b.dataset.otheropen){otherOpen=true;skipOpen=null;render();const c=$('oCard');if(c)c.scrollIntoView({block:'start'});return}
+  if(b.dataset.otherclose){otherOpen=false;render();return}
+  if(b.dataset.othershow){otherShow=true;render();return}
+  if(b.dataset.osport){$('oSport').value=b.dataset.osport;$('oMin').focus();return}
+  if(b.dataset.odeltoday){S.others=S.others.filter(x=>x.date!==today());otherShow=false;save();render();return}
+  if(b.dataset.odel){
+    if(b.dataset.sure){S.others.splice(+b.dataset.odel,1);save();render()}
+    else{b.dataset.sure='1';b.textContent='Zeker? Tik nog een keer'}
+    return;
+  }
   if(b.dataset.skipopen){skipOpen=b.dataset.skipopen;render();return}
   if(b.dataset.skipcancel){skipOpen=null;render();return}
   if(b.dataset.skip){
@@ -958,7 +1027,7 @@ $('main').addEventListener('click',ev=>{
     try{o=JSON.parse($('bkText').value.trim())}catch(e){msg.textContent='Dit is geen geldige backup. Plak de hele tekst, vanaf { tot en met }.';return}
     if(!o||!Array.isArray(o.history)){msg.textContent='Dit lijkt geen backup van deze app.';return}
     if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Zeker? Dit vervangt alles wat nu in de app staat';msg.textContent='Backup gelezen: '+pl(o.history.length,'training','trainingen')+', '+pl((o.swims||[]).length,'zwemtraining','zwemtrainingen')+', '+pl((o.weights||[]).length,'meting','metingen')+'. Tik nog een keer om terug te zetten.';return}
-    S={history:o.history,draft:null,weights:Array.isArray(o.weights)?o.weights:[],swims:Array.isArray(o.swims)?o.swims:[],skips:Array.isArray(o.skips)?o.skips:[]};
+    S={history:o.history,draft:null,weights:Array.isArray(o.weights)?o.weights:[],swims:Array.isArray(o.swims)?o.swims:[],skips:Array.isArray(o.skips)?o.skips:[],others:Array.isArray(o.others)?o.others:[]};
     ensureDraft();save();render();$('bkMsg').textContent='Backup teruggezet.';
     return;
   }
@@ -1015,6 +1084,15 @@ $('main').addEventListener('submit',ev=>{
   $('sMsg').textContent=(i>=0?'Zwemtraining van die dag bijgewerkt: ':'Opgeslagen: ')+fmtM(rec.meters)+' in '+fmtDur(rec.sec)+'.';
 });
 $('main').addEventListener('submit',ev=>{
+  if(ev.target.id==='oForm'){ev.preventDefault();
+    const sport=$('oSport').value.trim().slice(0,40),min=num($('oMin').value),date=$('oDate').value||today(),msg=$('oMsg');
+    if(!sport){msg.textContent='Vul in welke sport je deed.';$('oSport').focus();return}
+    if(!min||min<1||min>600||Math.round(min)!==min){msg.textContent='Vul het aantal minuten in (1 tot 600).';$('oMin').focus();return}
+    if(date>today()){msg.textContent='Een datum in de toekomst kan niet.';return}
+    S.others=S.others.filter(x=>x.date!==date);S.others.push({date,sport,min,note:$('oNote').value.trim().slice(0,120)});
+    S.others.sort((a,c)=>a.date<c.date?-1:1);otherOpen=false;otherShow=false;stopTimer();save();render();scrollTo(0,0);
+    if(date!==today())setStatus(sport+' opgeslagen voor '+nlDate(date)+'.');
+    return;}
   if(ev.target.id!=='wForm')return;ev.preventDefault();
   const kg=num($('wKg').value),date=$('wDate').value||today();
   if(kg==null||kg<30||kg>300){$('wMsg').textContent='Vul een gewicht in tussen 30 en 300 kg.';return}
@@ -1029,7 +1107,7 @@ $('main').addEventListener('submit',ev=>{
 
 /* start */
 let local=null;try{local=JSON.parse(localStorage.getItem('gymapp')||'null')}catch(e){}
-load(local);render();
+load(local);view=dayPlan(today())==='swim'?'swim':'today';render();
 /* web-app: offline werken en opslag op deze iPhone zo goed mogelijk vasthouden */
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
